@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0f0f13" />
+  <meta name="description" content="TableBite — Owner Login Portal for Digital QR Menu & Table Ordering." />
+  <title>TableBite — Owner Login</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%23e23744'/><text x='50' y='67' font-size='54' text-anchor='middle' fill='%23ffffff' font-family='Arial,sans-serif' font-weight='bold'>T</text></svg>" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }
+
+    body {
+      min-height: 100vh;
+      background: #0d0d12;
+      color: #f8f5f0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      position: relative;
+      overflow-x: hidden;
+    }
+
+    .bg-scene {
+      position: fixed;
+      inset: 0;
+      background:
+        radial-gradient(circle at 20% 20%, rgba(226, 55, 68, 0.16), transparent 40%),
+        radial-gradient(circle at 80% 80%, rgba(212, 175, 55, 0.12), transparent 45%),
+        linear-gradient(135deg, rgba(13, 13, 18, 0.9), rgba(20, 18, 26, 0.92)),
+        url("https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=1200&q=70");
+      background-size: cover;
+      background-position: center;
+      z-index: 0;
+    }
+
+    .dish-float {
+      position: fixed;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 2px solid rgba(255, 255, 255, 0.25);
+      box-shadow: 0 12px 35px rgba(0, 0, 0, 0.65);
+      opacity: 0.42;
+      z-index: 1;
+      pointer-events: none;
+      animation: floatY 6s ease-in-out infinite;
+    }
+    .d1 { width: 110px; height: 110px; top: 6%; left: 5%; animation-delay: 0s; }
+    .d2 { width: 92px; height: 92px; bottom: 8%; right: 6%; animation-delay: 1.5s; }
+    .d3 { width: 78px; height: 78px; top: 14%; right: 8%; animation-delay: 3s; }
+    .d4 { width: 84px; height: 84px; bottom: 12%; left: 7%; animation-delay: 2.2s; }
+
+    @keyframes floatY {
+      0%, 100% { transform: translateY(0px) rotate(0deg); }
+      50% { transform: translateY(-12px) rotate(4deg); }
+    }
+
+    .lang-bar {
+      position: fixed;
+      top: 14px;
+      right: 14px;
+      z-index: 20;
+      display: flex;
+      background: rgba(20, 20, 28, 0.85);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      border-radius: 999px;
+      padding: 3px;
+      backdrop-filter: blur(10px);
+    }
+    .lang-btn {
+      border: none;
+      background: transparent;
+      color: #d7d2c8;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 6px 10px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: 0.25s;
+    }
+    .lang-btn.active {
+      background: #e23744;
+      color: #ffffff;
+    }
+
+    .portal-card {
+      position: relative;
+      z-index: 10;
+      width: 100%;
+      max-width: 420px;
+      background: rgba(20, 20, 28, 0.84);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 26px;
+      padding: 28px 22px 24px;
+      backdrop-filter: blur(18px);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.72);
+      animation: cardEnter 0.85s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    @keyframes cardEnter {
+      from { opacity: 0; transform: translateY(34px) scale(0.96); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    .brand-head {
+      text-align: center;
+      margin-bottom: 20px;
+    }
+    .brand-logo {
+      width: 68px;
+      height: 68px;
+      margin: 0 auto 12px;
+      border-radius: 20px;
+      background: linear-gradient(135deg, #e23744 0%, #b71c1c 100%);
+      border: 2px solid rgba(255, 255, 255, 0.85);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 8px 24px rgba(226, 55, 68, 0.45);
+    }
+    .brand-head h1 {
+      font-size: 28px;
+      font-weight: 900;
+      letter-spacing: 0.6px;
+      color: #ffffff;
+    }
+    .brand-head p {
+      font-size: 13px;
+      color: #b8b3aa;
+      margin-top: 4px;
+    }
+
+    .mode-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      background: rgba(255, 255, 255, 0.06);
+      padding: 5px;
+      border-radius: 14px;
+      margin-bottom: 18px;
+    }
+    .tab-btn {
+      border: none;
+      background: transparent;
+      color: #c8c3b8;
+      padding: 10px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: 0.25s;
+    }
+    .tab-btn.active {
+      background: linear-gradient(135deg, #e23744, #ff585d);
+      color: #fff;
+      box-shadow: 0 4px 14px rgba(226, 55, 68, 0.4);
+    }
+
+    .lock-box {
+      background: rgba(226, 55, 68, 0.08);
+      border: 1px dashed rgba(226, 55, 68, 0.55);
+      border-radius: 14px;
+      padding: 16px 14px;
+      text-align: center;
+      margin-bottom: 10px;
+    }
+    .lock-icon {
+      font-size: 28px;
+      margin-bottom: 6px;
+    }
+    .lock-box p {
+      font-size: 12.5px;
+      color: #d8d3c8;
+      margin-bottom: 12px;
+      line-height: 1.45;
+    }
+
+    .field { margin-bottom: 13px; text-align: left; }
+    label {
+      display: block;
+      font-size: 12px;
+      font-weight: 700;
+      color: #d8d3c8;
+      margin-bottom: 5px;
+    }
+    input {
+      width: 100%;
+      padding: 12px 14px;
+      background: rgba(255, 255, 255, 0.07);
+      border: 1.5px solid rgba(255, 255, 255, 0.14);
+      border-radius: 12px;
+      color: #fff;
+      font-size: 14px;
+      outline: none;
+      transition: 0.2s;
+    }
+    input:focus {
+      border-color: #e23744;
+      background: rgba(255, 255, 255, 0.1);
+    }
+    input::placeholder { color: #8c877f; }
+
+    .forgot-row {
+      text-align: right;
+      margin-top: -6px;
+      margin-bottom: 12px;
+    }
+    .forgot-btn {
+      background: transparent;
+      border: none;
+      color: #ff9a9e;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      text-decoration: underline;
+    }
+
+    .primary-btn {
+      width: 100%;
+      border: none;
+      padding: 13px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #e23744, #ff585d);
+      color: #ffffff;
+      font-size: 15px;
+      font-weight: 900;
+      cursor: pointer;
+      margin-top: 4px;
+      box-shadow: 0 6px 20px rgba(226, 55, 68, 0.35);
+      transition: transform 0.15s;
+    }
+    .primary-btn:active { transform: scale(0.98); }
+    .primary-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+
+    .unlock-badge {
+      display: inline-block;
+      background: rgba(105, 240, 174, 0.15);
+      border: 1px solid rgba(105, 240, 174, 0.4);
+      color: #69f0ae;
+      font-size: 11.5px;
+      font-weight: 800;
+      padding: 4px 10px;
+      border-radius: 999px;
+      margin-bottom: 12px;
+    }
+
+    .status-msg {
+      min-height: 20px;
+      font-size: 12.5px;
+      font-weight: 700;
+      text-align: center;
+      margin-top: 10px;
+      color: #f4d36a;
+    }
+    .status-msg.err { color: #ff6b6b; }
+    .status-msg.ok { color: #69f0ae; }
+
+    .footer-note {
+      text-align: center;
+      font-size: 11.5px;
+      color: #8f8a82;
+      margin-top: 16px;
+    }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <div class="bg-scene"></div>
+  <img class="dish-float d1" src="https://images.unsplash.com/photo-1568901346375-23c9450c58cd?auto=format&fit=crop&w=260&q=70" alt="Burger" />
+  <img class="dish-float d2" src="https://images.unsplash.com/photo-1563379091339-03b21ab4a4f8?auto=format&fit=crop&w=260&q=70" alt="Biryani" />
+  <img class="dish-float d3" src="https://images.unsplash.com/photo-1513104890138-7c749659a591?auto=format&fit=crop&w=260&q=70" alt="Pizza" />
+  <img class="dish-float d4" src="https://images.unsplash.com/photo-1517701550927-30cf4ba1dba5?auto=format&fit=crop&w=260&q=70" alt="Coffee" />
+
+  <div class="lang-bar">
+    <button type="button" class="lang-btn" id="btnEn" onclick="setLang('en')">EN</button>
+    <button type="button" class="lang-btn" id="btnHi" onclick="setLang('hi')">हिंदी</button>
+    <button type="button" class="lang-btn" id="btnHg" onclick="setLang('hg')">Hinglish</button>
+  </div>
+
+  <div class="portal-card">
+    <div class="brand-head">
+      <div class="brand-logo">
+        <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/>
+          <path d="M7 2v20"/>
+          <path d="M21 15V2v0a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/>
+        </svg>
+      </div>
+      <h1>TableBite</h1>
+      <p id="subTitle">Owner Portal • Digital QR Menu System</p>
+    </div>
+
+    <div class="mode-tabs" id="modeTabs">
+      <button type="button" class="tab-btn active" id="tabLogin" onclick="switchMode('login')">Owner Login</button>
+      <button type="button" class="tab-btn" id="tabRegister" onclick="switchMode('register')">🔒 Add Client</button>
+    </div>
+
+    <!-- LOGIN FORM (Public) -->
+    <form id="loginForm" onsubmit="handleLogin(event)">
+      <div class="field">
+        <label for="loginEmail" id="lblLoginEmail">Owner Email</label>
+        <input type="email" id="loginEmail" placeholder="owner@example.com" required />
+      </div>
+      <div class="field">
+        <label for="loginPass" id="lblLoginPass">Password</label>
+        <input type="password" id="loginPass" placeholder="••••••••" required />
+      </div>
+      <div class="forgot-row">
+        <button type="button" class="forgot-btn" id="btnForgot" onclick="handleForgotPassword()">Forgot Password?</button>
+      </div>
+      <button type="submit" class="primary-btn" id="btnLoginSubmit">Login to Admin Panel</button>
+    </form>
+
+    <!-- LOCK SCREEN (Shown first when clicking Add Client) -->
+    <form id="lockScreen" class="hidden" onsubmit="unlockRegister(event)">
+      <div class="lock-box">
+        <div class="lock-icon">🔒</div>
+        <p id="lblLockDesc">Yeh section locked hai. Naya client register karne ke liye Admin Master Password dalein.</p>
+        <div class="field">
+          <label for="unlockKey" id="lblUnlockKey">Master Password</label>
+          <input type="password" id="unlockKey" placeholder="Enter password to unlock" required />
+        </div>
+        <button type="submit" class="primary-btn" id="btnUnlock">🔓 Unlock Registration</button>
+      </div>
+    </form>
+
+    <!-- REGISTER FORM (Opens ONLY after entering right Master Password) -->
+    <form id="registerForm" class="hidden" onsubmit="handleRegister(event)">
+      <div style="text-align:center;">
+        <span class="unlock-badge" id="lblUnlockedBadge">🔓 Unlocked by Admin</span>
+      </div>
+      <div class="field">
+        <label for="regCafeName" id="lblRegCafeName">Cafe / Restaurant / Dhaba Name</label>
+        <input type="text" id="regCafeName" placeholder="e.g. Royal Dhaba" required />
+      </div>
+      <div class="field">
+        <label for="regEmail" id="lblRegEmail">Client Email</label>
+        <input type="email" id="regEmail" placeholder="client@example.com" required />
+      </div>
+      <div class="field">
+        <label for="regPass" id="lblRegPass">Create Password</label>
+        <input type="password" id="regPass" placeholder="Min 6 characters" minlength="6" required />
+      </div>
+      <button type="submit" class="primary-btn" id="btnRegSubmit">Register & Open Panel</button>
+    </form>
+
+    <div class="status-msg" id="statusMsg"></div>
+    <div class="footer-note" id="footerNote">Powered by TableBite • Smart Dine-In Platform</div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import {
+      getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, sendPasswordResetEmail
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+    import { getFirestore, doc, setDoc, getDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyCO6AMJN7srQTRlDsu-lQjHieNfkS0awNo",
+      authDomain: "mymenuapp-ad5a1.firebaseapp.com",
+      projectId: "mymenuapp-ad5a1",
+      storageBucket: "mymenuapp-ad5a1.firebasestorage.app",
+      messagingSenderId: "1076388789807",
+      appId: "1:1076388789807:web:e68c777b197329982c50da",
+      measurementId: "G-7NY50YF0HP"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+
+    // Master password — sirf aapke paas rahega
+    const MASTER_REG_KEY = "V1a2n3s4h5&";
+    let isRegUnlocked = false;
+    let currentLang = localStorage.getItem("tbLang") || "hg";
+
+    const i18n = {
+      en: {
+        subTitle: "Owner Portal • Digital QR Menu System",
+        tabLogin: "Owner Login",
+        tabRegisterLocked: "🔒 Add Client",
+        tabRegisterOpen: "🔓 Add Client",
+        lblLoginEmail: "Owner Email",
+        lblLoginPass: "Password",
+        btnForgot: "Forgot Password?",
+        btnLoginSubmit: "Login to Admin Panel",
+        lblLockDesc: "This section is locked. Enter Admin Master Password to register a new client.",
+        lblUnlockKey: "Master Password",
+        btnUnlock: "🔓 Unlock Registration",
+        lblUnlockedBadge: "🔓 Unlocked by Admin",
+        lblRegCafeName: "Cafe / Restaurant / Dhaba Name",
+        lblRegEmail: "Client Email",
+        lblRegPass: "Create Password",
+        btnRegSubmit: "Register & Open Panel",
+        footerNote: "Powered by TableBite • Smart Dine-In Platform",
+        wrongKey: "❌ Wrong password! Locked.",
+        unlockedMsg: "✅ Unlocked! Now fill client details.",
+        loggingIn: "Logging in...",
+        creating: "Creating client account...",
+        success: "Success! Redirecting...",
+        enterEmailFirst: "Please enter your Owner Email first.",
+        resetSent: "✅ Reset link sent! Check your email inbox (or Spam folder)."
+      },
+      hi: {
+        subTitle: "ओनर पोर्टल • डिजिटल QR मेन्यू सिस्टम",
+        tabLogin: "ओनर लॉगिन",
+        tabRegisterLocked: "🔒 नया क्लाइंट",
+        tabRegisterOpen: "🔓 नया क्लाइंट",
+        lblLoginEmail: "ओनर ईमेल",
+        lblLoginPass: "पासवर्ड",
+        btnForgot: "पासवर्ड भूल गए?",
+        btnLoginSubmit: "एडमिन पैनल खोलें",
+        lblLockDesc: "यह सेक्शन लॉक है। नया क्लाइंट रजिस्टर करने के लिए एडमिन मास्टर पासवर्ड डालें।",
+        lblUnlockKey: "मास्टर पासवर्ड",
+        btnUnlock: "🔓 रजिस्ट्रेशन अनलॉक करें",
+        lblUnlockedBadge: "🔓 एडमिन द्वारा अनलॉक",
+        lblRegCafeName: "कैफे / रेस्टोरेंट / ढाबा का नाम",
+        lblRegEmail: "क्लाइंट ईमेल",
+        lblRegPass: "पासवर्ड बनाएं",
+        btnRegSubmit: "रजिस्टर करें और पैनल खोलें",
+        footerNote: "TableBite द्वारा संचालित • स्मार्ट डाइन-इन",
+        wrongKey: "❌ गलत पासवर्ड! यह सेक्शन लॉक है।",
+        unlockedMsg: "✅ अनलॉक हो गया! अब क्लाइंट की डिटेल्स भरें।",
+        loggingIn: "लॉगिन हो रहा है...",
+        creating: "क्लाइंट अकाउंट बन रहा है...",
+        success: "सफल! एडमिन पैनल खुल रहा है...",
+        enterEmailFirst: "कृपया पहले अपना ओनर ईमेल डालें।",
+        resetSent: "✅ रीसेट लिंक भेज दिया गया है! अपना ईमेल इनबॉक्स (या स्पैम फोल्डर) चेक करें।"
+      },
+      hg: {
+        subTitle: "Owner Portal • Digital QR Menu System",
+        tabLogin: "Owner Login",
+        tabRegisterLocked: "🔒 Add Client",
+        tabRegisterOpen: "🔓 Add Client",
+        lblLoginEmail: "Owner Email",
+        lblLoginPass: "Password",
+        btnForgot: "Forgot Password?",
+        btnLoginSubmit: "Admin Panel Kholein",
+        lblLockDesc: "Yeh section locked hai. Naya client register karne ke liye Admin Master Password dalein.",
+        lblUnlockKey: "Master Password",
+        btnUnlock: "🔓 Unlock Registration",
+        lblUnlockedBadge: "🔓 Unlocked by Admin",
+        lblRegCafeName: "Cafe / Restaurant / Dhaba ka Naam",
+        lblRegEmail: "Client Email",
+        lblRegPass: "Password Banayein",
+        btnRegSubmit: "Register & Panel Kholein",
+        footerNote: "Powered by TableBite • Smart Dine-In",
+        wrongKey: "❌ Galat password! Lock nahi khula.",
+        unlockedMsg: "✅ Unlock ho gaya! Ab client details bharein.",
+        loggingIn: "Login ho raha hai...",
+        creating: "Client account ban raha hai...",
+        success: "Ho gaya! Panel khul raha hai...",
+        enterEmailFirst: "Pehle upar apna Owner Email dalein.",
+        resetSent: "✅ Reset link bhej diya gaya hai! Apna email inbox (ya Spam) check karein."
+      }
+    };
+
+    window.setLang = function(lang) {
+      currentLang = lang;
+      localStorage.setItem("tbLang", lang);
+      document.getElementById("btnEn").classList.toggle("active", lang === "en");
+      document.getElementById("btnHi").classList.toggle("active", lang === "hi");
+      document.getElementById("btnHg").classList.toggle("active", lang === "hg");
+      const t = i18n[lang];
+      Object.keys(t).forEach((k) => {
+        const el = document.getElementById(k);
+        if (el) el.innerText = t[k];
+      });
+      document.getElementById("tabRegister").innerText = isRegUnlocked ? t.tabRegisterOpen : t.tabRegisterLocked;
+    };
+
+    window.switchMode = function(mode) {
+      const isLogin = mode === "login";
+      document.getElementById("tabLogin").classList.toggle("active", isLogin);
+      document.getElementById("tabRegister").classList.toggle("active", !isLogin);
+
+      document.getElementById("loginForm").classList.toggle("hidden", !isLogin);
+      if (isLogin) {
+        document.getElementById("lockScreen").classList.add("hidden");
+        document.getElementById("registerForm").classList.add("hidden");
+      } else {
+        document.getElementById("lockScreen").classList.toggle("hidden", isRegUnlocked);
+        document.getElementById("registerForm").classList.toggle("hidden", !isRegUnlocked);
+      }
+      setStatus("", "");
+    };
+
+    window.unlockRegister = function(e) {
+      e.preventDefault();
+      const t = i18n[currentLang];
+      const entered = document.getElementById("unlockKey").value.trim();
+      if (entered === MASTER_REG_KEY) {
+        isRegUnlocked = true;
+        document.getElementById("unlockKey").value = "";
+        document.getElementById("tabRegister").innerText = t.tabRegisterOpen;
+        document.getElementById("lockScreen").classList.add("hidden");
+        document.getElementById("registerForm").classList.remove("hidden");
+        setStatus(t.unlockedMsg, "ok");
+      } else {
+        setStatus(t.wrongKey, "err");
+      }
+    };
+
+    window.handleForgotPassword = async function() {
+      const t = i18n[currentLang];
+      const email = document.getElementById("loginEmail").value.trim();
+      if (!email) {
+        setStatus(t.enterEmailFirst, "err");
+        document.getElementById("loginEmail").focus();
+        return;
+      }
+      try {
+        await sendPasswordResetEmail(auth, email);
+        setStatus(t.resetSent, "ok");
+      } catch (err) {
+        setStatus(err.message || "Could not send reset email.", "err");
+      }
+    };
+
+    function setStatus(msg, cls) {
+      const el = document.getElementById("statusMsg");
+      el.innerText = msg;
+      el.className = "status-msg " + (cls || "");
+    }
+
+    function slugify(name) {
+      return name.toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "cafe-" + Date.now();
+    }
+
+    window.handleLogin = async function(e) {
+      e.preventDefault();
+      const t = i18n[currentLang];
+      const email = document.getElementById("loginEmail").value.trim();
+      const pass = document.getElementById("loginPass").value;
+      const btn = document.getElementById("btnLoginSubmit");
+      btn.disabled = true;
+      setStatus(t.loggingIn, "");
+
+      try {
+        const cred = await signInWithEmailAndPassword(auth, email, pass);
+        const ownerSnap = await getDoc(doc(db, "owners", cred.user.uid));
+        const cafeId = ownerSnap.exists() && ownerSnap.data().cafeId ? ownerSnap.data().cafeId : "apna-cafe";
+        localStorage.setItem("cafeId", cafeId);
+        setStatus(t.success, "ok");
+        setTimeout(() => { window.location.href = `admin.html?cafe=${encodeURIComponent(cafeId)}`; }, 450);
+      } catch (err) {
+        setStatus(err.message || "Login failed", "err");
+      } finally {
+        btn.disabled = false;
+      }
+    };
+
+    window.handleRegister = async function(e) {
+      e.preventDefault();
+      if (!isRegUnlocked) return;
+      const t = i18n[currentLang];
+      const cafeName = document.getElementById("regCafeName").value.trim();
+      const email = document.getElementById("regEmail").value.trim();
+      const pass = document.getElementById("regPass").value;
+      const btn = document.getElementById("btnRegSubmit");
+      btn.disabled = true;
+      setStatus(t.creating, "");
+
+      try {
+        const cred = await createUserWithEmailAndPassword(auth, email, pass);
+        const cafeId = slugify(cafeName);
+        await setDoc(doc(db, "owners", cred.user.uid), { email, cafeId, cafeName });
+        await setDoc(doc(db, "menus", cafeId), {
+          name: cafeName,
+          ownerWhatsapp: "",
+          chefWhatsapp: "",
+          googleMapUrl: "",
+          upiId: "",
+          payQrUrl: "",
+          logoUrl: "",
+          bannerUrl: "",
+          geofenceEnabled: false,
+          items: []
+        }, { merge: true });
+        localStorage.setItem("cafeId", cafeId);
+        setStatus(t.success, "ok");
+        setTimeout(() => { window.location.href = `admin.html?cafe=${encodeURIComponent(cafeId)}`; }, 500);
+      } catch (err) {
+        setStatus(err.message || "Registration failed", "err");
+      } finally {
+        btn.disabled = false;
+      }
+    };
+
+    setLang(currentLang);
+  </script>
+</body>
+</html>
