@@ -1204,7 +1204,7 @@
 
     function renderQrGrid() {
       const t = i18n[currentLang];
-      const base = `${window.location.origin}/menu.html?cafe=${encodeURIComponent(cafeId)}`;
+      const base = `${window.location.origin}/tablebite/menu.html?cafe=${encodeURIComponent(cafeId)}`;
       let html = "";
       for (let i = 1; i <= 20; i++) {
         const url = `${base}&table=${i}`;
