@@ -432,7 +432,7 @@
       </div>
     </div>
 
-    <!-- 2.5 Smart Auto Menu Card Scanner (High Contrast + Review Box) -->
+    <!-- 2.5 Smart Auto Menu Card Scanner (Strict Dish & Price Filter) -->
     <div class="card collapsed" id="cardScanner">
       <button type="button" class="card-header" onclick="toggleSec('cardScanner')">
         <h2 id="secScanner">📸 Menu Card Scanner (Photo se Auto Load)</h2>
@@ -440,7 +440,7 @@
       </button>
       <div class="card-body">
         <p style="font-size:12px; color:#bbb; margin-bottom:10px;">
-          Menu card ki seedhi, saaf photo upload karein. Scan hone ke baad saari lines neeche box mein aayengi — agar koi item miss ho ya rate galat ho to wahin edit karke sab ek saath add kar sakte hain.
+          Menu card ki seedhi, saaf photo upload karein. Scanner sirf <strong>Dish Name aur Price</strong> hi filter karke neeche dikhayega — categories, headings aur extra text apne aap hat jayenge.
         </p>
         <div class="file-box">
           <input type="file" id="scanFile" accept="image/*" />
@@ -451,7 +451,7 @@
         <div class="status" id="scanStatus"></div>
 
         <div id="scanReviewWrap" style="display:none; margin-top:12px;">
-          <label for="scanRawText">Scanned Items (Har line mein: Name Price ya Name Half/Full):</label>
+          <label for="scanRawText">Clean Scanned Items (Har line: Name Price ya Name Half/Full):</label>
           <textarea id="scanRawText" rows="7" style="margin-bottom:8px;"></textarea>
           <button type="button" class="btn" style="width:100%;" onclick="addItemsFromScanText()">
             ✅ 2. Add All Items to Menu
@@ -839,10 +839,93 @@
     }
 
     function detectCategory(name) {
-      if (/chicken|mutton|egg|fish|prawn|keema|kebab/i.test(name)) return "Non-Veg";
+      if (/chicken|mutton|egg|fish|prawn|keema|kebab|kabab|tandoori|changezi|afghani/i.test(name)) return "Non-Veg";
       if (/coffee|tea|chai|shake|mojito|juice|lassi|coke|pepsi|sprite|fanta|soda|water|mocktail|drink/i.test(name)) return "Drinks";
       if (/jamun|rasmalai|jalebi|halwa|brownie|cake|ice cream|kulfi|waffle|sweet|pastry|barfi|laddu/i.test(name)) return "Sweets";
       return "Veg";
+    }
+
+    // Specific dish names FIRST, general "chicken" LAST so every item doesn't get Butter Chicken image
+    function getAutoDishImage(dishName) {
+      const n = (dishName || "").toLowerCase();
+      if (n.includes("tandoori")) return "https://images.unsplash.com/photo-1599487488170-d11ec9c172f0?auto=format&fit=crop&w=400&q=75";
+      if (n.includes("lolipop") || n.includes("lollipop")) return "https://images.unsplash.com/photo-1626082927389-6cd097cdc6ec?auto=format&fit=crop&w=400&q=75";
+      if (n.includes("fry")) return "https://images.unsplash.com/photo-1562967914-608f82629710?auto=format&fit=crop&w=400&q=75";
+      if (n.includes("tikka")) return "https://images.unsplash.com/photo-1610057099443-fde8c4d50f91?auto=format&fit=crop&w=400&q=75";
+      if (n.includes("afghani")) return "https://images.unsplash.com/photo-1603894584373-5ac82b2ae398?auto=format&fit=crop&w=400&q=75";
+      if (n.includes("changezi")) return "https://images.unsplash.com/photo-1631452180519-c014fe946bc7?auto=format&fit=crop&w=400&q=75";
+      if (n.includes("butter chicken")) return "https://images.unsplash.com/photo-1588166524941-3bf61a9c41db?auto=format&fit=crop&w=400&q=75";
+      if (n.includes("korma")) return "https://images.unsplash.com/photo-1565557623262-b51c2513a641?auto=format&fit=crop&w=400&q=75";
+      if (n.includes("kali mirch")) return "https://images.unsplash.com/photo-1603894584373-5ac82b2ae398?auto=format&fit=crop&w=400&q=75";
+      if (n.includes("kadai") || n.includes("kadhai")) return "https://images.unsplash.com/photo-1545247181-516773cae754?auto=format&fit=crop&w=400&q=75";
+      if (n.includes("kabab") || n.includes("kebab")) return "https://images.unsplash.com/photo-1606471191009-63994c53433b?auto=format&fit=crop&w=400&q=75";
+      if (n.includes("biryani")) return "https://images.unsplash.com/photo-1563379091339-03b21ab4a4f8?auto=format&fit=crop&w=400&q=75";
+      if (n.includes("maggi") || n.includes("noodle")) return "https://images.unsplash.com/photo-1612929633738-8fe44f7ec841?auto=format&fit=crop&w=400&q=75";
+      if (n.includes("momo")) return "https://images.unsplash.com/photo-1534422298391-e4f8c172dddb?auto=format&fit=crop&w=400&q=75";
+      if (n.includes("burger")) return "https://images.unsplash.com/photo-1568901346375-23c9450c58cd?auto=format&fit=crop&w=400&q=75";
+      if (n.includes("pizza")) return "https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?auto=format&fit=crop&w=400&q=75";
+      if (n.includes("pasta")) return "https://images.unsplash.com/photo-1621996346565-e3d5d6281298?auto=format&fit=crop&w=400&q=75";
+      if (n.includes("paneer")) return "https://images.unsplash.com/photo-1631452180519-c014fe946bc7?auto=format&fit=crop&w=400&q=75";
+      if (n.includes("chicken")) return "https://images.unsplash.com/photo-1588166524941-3bf61a9c41db?auto=format&fit=crop&w=400&q=75";
+      return "";
+    }
+
+    // Strict filter: keeps ONLY real Dish Name + Price lines
+    function parseCleanMenuLines(rawText) {
+      const ignoreWords = [
+        "menu", "starter", "starters", "main course", "veg", "non veg", "non-veg",
+        "chinese", "tandoor", "bread", "breads", "roti", "rice", "beverage",
+        "beverages", "drinks", "cold drink", "shakes", "dessert", "sweet", "sweets",
+        "soup", "salad", "thali", "combo", "special", "price", "half", "full", "qty",
+        "item", "items", "dish", "rate", "gst", "tax", "extra", "address", "phone",
+        "mob", "mobile", "call", "order", "whatsapp", "welcome", "thank", "note",
+        "timing", "open", "close", "free delivery", "home delivery", "takeaway", "fssai"
+      ];
+
+      const out = [];
+      rawText.split("\n").forEach(rawLine => {
+        let line = rawLine
+          .replace(/^\s*\d{1,2}\s*[.)\-:]\s*/, "")
+          .replace(/[₹|_=~*•©®^`#]+/g, " ")
+          .replace(/\.{2,}/g, " ")
+          .replace(/\b(rs|inr)\.?\s*/gi, "")
+          .replace(/\/-/g, "")
+          .replace(/\s+/g, " ")
+          .trim();
+
+        if (line.length < 5) return;
+
+        // Must end with 1 or 2 prices (2 to 4 digits each)
+        const m = line.match(/^(.*?)\s+(\d{2,4})(?:\s*[\/|,\-\s]+\s*(\d{2,4}))?\s*$/);
+        if (!m) return;
+
+        let name = m[1]
+          .replace(/[-–—:/.,()]+$/g, "")
+          .replace(/\s+\d{2,4}$/, "") // remove trailing stray OCR number from dish name
+          .trim();
+
+        // Dish name must have at least 3 English letters
+        if (name.length < 3 || !/[a-zA-Z]{3,}/.test(name)) return;
+
+        const lower = name.toLowerCase();
+        if (ignoreWords.some(w => lower === w || lower === w + "s")) return;
+
+        const p1 = Number(m[2]);
+        const p2 = m[3] ? Number(m[3]) : 0;
+
+        if (p1 < 10 || p1 > 3000) return;
+        if (p2 && (p2 < 10 || p2 > 5000)) return;
+
+        if (p2) {
+          const half = Math.min(p1, p2);
+          const full = Math.max(p1, p2);
+          out.push(`${name} ${half}/${full}`);
+        } else {
+          out.push(`${name} ${p1}`);
+        }
+      });
+
+      return out;
     }
 
     window.scanMenuPhoto = async function() {
@@ -868,22 +951,13 @@
           }
         });
 
-        const cleanedLines = result.data.text
-          .split("\n")
-          .map(l => l
-            .replace(/^\s*\d{1,2}\s*[.)\-:]\s*/, "")
-            .replace(/[₹|_=~*•©®]+/g, " ")
-            .replace(/\.{2,}/g, " ")
-            .replace(/\b(rs|inr)\.?\s*/gi, "")
-            .replace(/\/-/g, "")
-            .replace(/\s+/g, " ")
-            .trim()
-          )
-          .filter(l => l.length > 2 && /\d{2,4}/.test(l));
+        const cleanedLines = parseCleanMenuLines(result.data.text);
 
         box.value = cleanedLines.join("\n");
         wrap.style.display = "block";
-        statusEl.innerText = `✅ ${cleanedLines.length} lines mili! Neeche check karein aur "Add All Items" dabayein.`;
+        statusEl.innerText = cleanedLines.length
+          ? `✅ ${cleanedLines.length} clean items mile! Neeche check karein aur "Add All Items" dabayein.`
+          : "⚠️ Koi clean Dish + Price line nahi mili. Saaf, seedhi photo upload karein.";
       } catch (err) {
         console.error(err);
         statusEl.innerText = "❌ Scan mein error aaya. Dobara try karein.";
@@ -908,31 +982,19 @@
         let name = "", halfPrice = 0, fullPrice = 0;
 
         if (twoMatch) {
-          name = twoMatch[1].replace(/[-.:,]+$/g, "").trim();
+          name = twoMatch[1].replace(/[-.:,]+$/g, "").replace(/\s+\d{2,4}$/, "").trim();
           halfPrice = Number(twoMatch[2]);
           fullPrice = Number(twoMatch[3]);
         } else if (oneMatch) {
-          name = oneMatch[1].replace(/[-.:,]+$/g, "").trim();
+          name = oneMatch[1].replace(/[-.:,]+$/g, "").replace(/\s+\d{2,4}$/, "").trim();
           fullPrice = Number(oneMatch[2]);
-        } else {
-          const nums = line.match(/\d{2,4}/g);
-          if (nums && nums.length > 0) {
-            const firstNumIdx = line.search(/\d{2,4}/);
-            name = line.slice(0, firstNumIdx).replace(/[-.:,/]+$/g, "").trim();
-            if (nums.length >= 2) {
-              halfPrice = Number(nums[0]);
-              fullPrice = Number(nums[1]);
-            } else {
-              fullPrice = Number(nums[0]);
-            }
-          }
         }
 
         if (halfPrice > 0 && halfPrice > fullPrice) {
           const tmp = halfPrice; halfPrice = fullPrice; fullPrice = tmp;
         }
 
-        if (name.length >= 2 && fullPrice >= 10 && fullPrice <= 9999) {
+        if (name.length >= 3 && /[a-zA-Z]{3,}/.test(name) && fullPrice >= 10 && fullPrice <= 9999) {
           menuItems.push({
             id: "itm_" + Date.now() + "_" + added,
             name,
@@ -940,7 +1002,7 @@
             halfPrice,
             fullPrice,
             price: fullPrice,
-            image: "",
+            image: getAutoDishImage(name),
             outOfStock: false,
             rating: 4.8,
             ratingCount: 1
@@ -952,7 +1014,7 @@
       if (added > 0) {
         await setDoc(doc(db, "menus", cafeId), { items: menuItems }, { merge: true });
         renderMenuList();
-        statusEl.innerText = `🎉 ${added} items menu mein add ho gaye!`;
+        statusEl.innerText = `🎉 ${added} clean items menu mein add ho gaye!`;
       } else {
         statusEl.innerText = "⚠️ Koi valid item/rate nahi mila. Format aise rakhein: Burger 90 ya Momos 60/120";
       }
@@ -969,7 +1031,7 @@
         name, category,
         halfPrice, fullPrice,
         price: fullPrice,
-        image: pendingItemImg,
+        image: pendingItemImg || getAutoDishImage(name),
         outOfStock: false,
         rating: 4.8,
         ratingCount: 1
