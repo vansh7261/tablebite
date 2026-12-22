@@ -267,7 +267,6 @@
       font-size: 10.5px; font-weight: 800;
       background: rgba(255,255,255,0.1); color: #fff;
     }
-    .badge.paid { background: rgba(46,125,50,0.35); color: #80e27e; }
     .badge.counter { background: rgba(226,55,68,0.22); color: #ff9a9e; }
 
     /* Menu List Items */
@@ -387,10 +386,10 @@
       </div>
     </div>
 
-    <!-- 2. Cafe Settings (Gallery, Online Payment UPI/QR, Dual WhatsApp & Maps) -->
+    <!-- 2. Cafe Settings (Gallery, Dual WhatsApp & Maps — Pay at Counter Only) -->
     <div class="card collapsed" id="cardSettings">
       <button type="button" class="card-header" onclick="toggleSec('cardSettings')">
-        <h2 id="secSettings">⚙️ Cafe Settings (Online Pay, Gallery, WhatsApp, Maps)</h2>
+        <h2 id="secSettings">⚙️ Cafe Settings (Gallery, WhatsApp, Maps)</h2>
         <span class="arrow">▼</span>
       </button>
       <div class="card-body">
@@ -410,18 +409,6 @@
           <div class="field">
             <label for="mapUrl" id="lblMapUrl">Google Maps Review Link</label>
             <input type="url" id="mapUrl" placeholder="https://g.page/r/..." />
-          </div>
-          <div class="field">
-            <label for="upiId" id="lblUpiId">UPI ID (Online Payment ke liye)</label>
-            <input type="text" id="upiId" placeholder="e.g. yourname@ybl" />
-          </div>
-          <div class="field">
-            <label for="payQrFile" id="lblPayQr">Payment QR Code (Gallery se chunein)</label>
-            <div class="file-box">
-              <img id="payQrPreview" class="preview-thumb" alt="Pay QR" />
-              <input type="file" id="payQrFile" accept="image/*" onchange="handlePick(event, 'payqr')" />
-            </div>
-            <button type="button" class="rm-btn" id="rmPayQrBtn" onclick="removeImg('payqr')">🗑️ Remove QR</button>
           </div>
           <div class="field">
             <label for="logoFile" id="lblLogo">Logo (DP) — Gallery Only</label>
@@ -598,7 +585,6 @@
     let menuItems = [];
     let currentLogo = "";
     let currentBanner = "";
-    let currentPayQr = "";
     let pendingItemImg = "";
     let editingIdx = -1;
     let currentLang = localStorage.getItem("tbLang") || "hg";
@@ -616,9 +602,7 @@
         lblStatPending: "Active Orders",
         secOrders: "🛎️ Live Orders & Today's History (12 AM Reset)",
         secDoneToday: "✅ Completed Today (History)",
-        secSettings: "⚙️ Cafe Settings (Online Pay, Gallery, WhatsApp, Maps)",
-        lblUpiId: "UPI ID (For Online Payment)",
-        lblPayQr: "Payment QR Code (Gallery Only)",
+        secSettings: "⚙️ Cafe Settings (Gallery, WhatsApp, Maps)",
         btnSaveSettings: "Save Settings",
         secScanner: "📸 Menu Card Scanner (Auto Load from Photo)",
         secAddItem: "➕ Add New Item (Half / Full Price)",
@@ -639,9 +623,7 @@
         lblStatPending: "एक्टिव ऑर्डर",
         secOrders: "🛎️ लाइव ऑर्डर और आज की हिस्ट्री (12 AM रीसेट)",
         secDoneToday: "✅ आज पूरे हुए ऑर्डर",
-        secSettings: "⚙️ कैफे सेटिंग्स (ऑनलाइन पेमेंट, गैलरी, WhatsApp, मैप)",
-        lblUpiId: "UPI ID (ऑनलाइन पेमेंट के लिए)",
-        lblPayQr: "पेमेंट QR कोड (गैलरी से चुनें)",
+        secSettings: "⚙️ कैफे सेटिंग्स (गैलरी, WhatsApp, मैप)",
         btnSaveSettings: "सेटिंग्स सेव करें",
         secScanner: "📸 मेन्यू कार्ड स्कैनर (फोटो से ऑटो लोड)",
         secAddItem: "➕ नया आइटम जोड़ें (Half / Full रेट)",
@@ -662,9 +644,7 @@
         lblStatPending: "Active Orders",
         secOrders: "🛎️ Live Orders & Aaj ki History (12 AM Reset)",
         secDoneToday: "✅ Complete Hue Orders (History)",
-        secSettings: "⚙️ Cafe Settings (Online Pay, Gallery, WhatsApp, Maps)",
-        lblUpiId: "UPI ID (Online Payment ke liye)",
-        lblPayQr: "Payment QR Code (Gallery se chunein)",
+        secSettings: "⚙️ Cafe Settings (Gallery, WhatsApp, Maps)",
         btnSaveSettings: "Settings Save Karein",
         secScanner: "📸 Menu Card Scanner (Photo se Auto Load)",
         secAddItem: "➕ Naya Item Jodein (Half / Full Rate)",
@@ -751,11 +731,6 @@
         p.src = url; p.classList.add("show");
         document.getElementById("rmBannerBtn").classList.add("show");
         updateHero();
-      } else if (target === "payqr") {
-        currentPayQr = url;
-        const p = document.getElementById("payQrPreview");
-        p.src = url; p.classList.add("show");
-        document.getElementById("rmPayQrBtn").classList.add("show");
       } else {
         pendingItemImg = url;
         const p = document.getElementById("itemPreview");
@@ -774,11 +749,6 @@
         document.getElementById("bannerFile").value = "";
         document.getElementById("bannerPreview").classList.remove("show");
         document.getElementById("rmBannerBtn").classList.remove("show");
-      } else if (target === "payqr") {
-        currentPayQr = "";
-        document.getElementById("payQrFile").value = "";
-        document.getElementById("payQrPreview").classList.remove("show");
-        document.getElementById("rmPayQrBtn").classList.remove("show");
       }
       updateHero();
     };
@@ -801,13 +771,6 @@
         document.getElementById("ownerWa").value = d.ownerWhatsapp || d.whatsapp || "";
         document.getElementById("chefWa").value = d.chefWhatsapp || "";
         document.getElementById("mapUrl").value = d.googleMapUrl || "";
-        document.getElementById("upiId").value = d.upiId || "";
-        currentPayQr = d.payQrUrl || "";
-        if (currentPayQr) {
-          const qp = document.getElementById("payQrPreview");
-          qp.src = currentPayQr; qp.classList.add("show");
-          document.getElementById("rmPayQrBtn").classList.add("show");
-        }
         currentLogo = d.logoUrl || "";
         currentBanner = d.bannerUrl || "";
         if (currentLogo) {
@@ -834,11 +797,10 @@
       const ownerWhatsapp = document.getElementById("ownerWa").value.replace(/\D/g, "");
       const chefWhatsapp = document.getElementById("chefWa").value.replace(/\D/g, "");
       const googleMapUrl = document.getElementById("mapUrl").value.trim();
-      const upiId = document.getElementById("upiId").value.trim();
 
       await setDoc(doc(db, "menus", cafeId), {
         name, ownerWhatsapp, whatsapp: ownerWhatsapp, chefWhatsapp,
-        googleMapUrl, upiId, payQrUrl: currentPayQr,
+        googleMapUrl,
         logoUrl: currentLogo, bannerUrl: currentBanner, items: menuItems
       }, { merge: true });
       updateHero();
@@ -1149,7 +1111,6 @@
 
         const renderCard = (o, isDone) => {
           const lines = (o.items || []).map(i => `• ${i.name} ${i.variant ? '('+i.variant+')' : ''} × ${i.qty} = ₹${i.price * i.qty}`).join("<br/>");
-          const payCls = (o.paymentMethod || "").toLowerCase().includes("online") ? "paid" : "counter";
           return `
             <div class="order-card ${isDone ? 'done' : ''}">
               <div class="order-head">
@@ -1159,7 +1120,7 @@
               <div class="order-meta">👤 ${o.customerName || "-"} • 📞 ${o.customerPhone || "-"}</div>
               <div class="order-items">${lines}</div>
               <div class="order-foot">
-                <span class="badge ${payCls}">${o.paymentMethod || 'Pay at Counter'}</span>
+                <span class="badge counter">💵 Pay at Counter</span>
                 ${isDone
                   ? `<span style="font-size:11.5px;color:#69f0ae;font-weight:800;">✅ Done</span>`
                   : `<button type="button" class="btn sm green" onclick="markDone('${o.id}')">${t.markDone}</button>`}

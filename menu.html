@@ -191,26 +191,11 @@
       background: rgba(255,255,255,0.07); border: 1.5px solid rgba(255,255,255,0.14);
       color: #fff; font-size: 14px; outline: none;
     }
-    .pay-options { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 10px 0 14px; }
-    .pay-opt {
-      padding: 11px; border-radius: 12px; border: 1.5px solid rgba(255,255,255,0.15);
-      background: #1e1e2b; color: #ddd; font-size: 12.5px; font-weight: 800;
-      text-align: center; cursor: pointer;
+    .pay-counter-badge {
+      padding: 12px; border-radius: 12px; border: 1.5px solid #e23744;
+      background: rgba(226,55,68,0.18); color: #fff; font-size: 13.5px; font-weight: 800;
+      text-align: center; margin: 10px 0 14px;
     }
-    .pay-opt.active { border-color: #e23744; background: rgba(226,55,68,0.2); color: #fff; }
-    .upi-app-btn {
-      display: none; width: 100%; text-align: center; text-decoration: none;
-      background: linear-gradient(135deg, #6739b7, #8e24aa); color: #fff;
-      padding: 12px; border-radius: 10px; font-size: 13.5px; font-weight: 800;
-      margin-bottom: 10px; box-shadow: 0 4px 12px rgba(103,57,183,0.45);
-    }
-    .pay-confirm-label {
-      display: flex; align-items: center; gap: 8px;
-      background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.16);
-      padding: 10px; border-radius: 10px; margin-top: 10px; cursor: pointer;
-      font-size: 12.5px; font-weight: 700; color: #69f0ae; text-align: left;
-    }
-    .pay-confirm-label input { width: 18px; height: 18px; accent-color: #2e7d32; flex-shrink: 0; }
     .btn-primary {
       width: 100%; border: none; padding: 13px; border-radius: 12px;
       background: linear-gradient(135deg, #e23744, #ff585d);
@@ -307,7 +292,7 @@
     <button type="button" class="btn-checkout" id="btnOpenCheckout" onclick="openCheckout()">Checkout →</button>
   </div>
 
-  <!-- Checkout Modal -->
+  <!-- Checkout Modal (Pay at Counter Only) -->
   <div class="modal-bg" id="checkoutModal">
     <div class="modal">
       <h2><span id="lblCheckout">🛒 Order Checkout</span><button type="button" class="close-x" onclick="closeModal('checkoutModal')">✕</button></h2>
@@ -321,37 +306,7 @@
         <input type="tel" id="custPhone" placeholder="10 digit number" maxlength="10" />
       </div>
       <label id="lblPayMode">Payment Option</label>
-      <div class="pay-options">
-        <div class="pay-opt active" id="optCounter" onclick="pickPay('Pay at Counter')">💵 Pay at Counter</div>
-        <div class="pay-opt" id="optOnline" onclick="pickPay('Online Pay')">💳 Online Pay (QR/UPI)</div>
-      </div>
-
-      <!-- Updated Online Payment Box (Direct UPI App + QR + Copy + Confirmation Tick) -->
-      <div id="onlinePayBox" style="display:none; background:#1e1e2b; border:1px solid rgba(255,255,255,0.16); border-radius:12px; padding:14px; margin-bottom:12px; text-align:center;">
-        <img id="showPayQr" src="" alt="Payment QR" style="display:none; width:160px; height:160px; object-fit:contain; background:#fff; padding:6px; border-radius:10px; margin:0 auto 10px;" />
-        <div id="showUpiId" style="font-size:13.5px; color:#f4d36a; font-weight:800; margin-bottom:8px; word-break:break-all;"></div>
-
-        <!-- Direct UPI App Open Button -->
-        <a id="upiAppPayBtn" href="#" class="upi-app-btn">
-          📲 PhonePe / GPay / Paytm se Pay karein
-        </a>
-
-        <button type="button" id="copyUpiBtn" onclick="copyUpiId()" style="display:none; background:#2e7d32; color:#fff; border:none; padding:9px 16px; border-radius:8px; font-size:12.5px; font-weight:800; cursor:pointer; margin-bottom:8px;">
-          📋 Copy UPI ID
-        </button>
-
-        <div style="font-size:11.5px; color:#bbb; line-height:1.45; text-align:left; background:rgba(255,255,255,0.05); padding:8px 10px; border-radius:8px; margin-top:4px;">
-          1. Upar wale purple button se seedha <b>UPI App</b> kholein, ya QR scan / UPI ID copy karein.<br/>
-          2. Payment poora hone ke baad neeche <b>tick lagayein</b>.<br/>
-          3. Phir <b>Confirm Order</b> dabayein.
-        </div>
-
-        <label class="pay-confirm-label" for="paidConfirmChk">
-          <input type="checkbox" id="paidConfirmChk" onchange="toggleConfirmBtn()" />
-          <span>Maine ₹<span id="paidAmtSpan">0</span> ka online payment kar diya hai</span>
-        </label>
-      </div>
-
+      <div class="pay-counter-badge">💵 Pay at Counter</div>
       <button type="button" class="btn-primary" id="btnConfirmOrder" onclick="placeOrder()">Confirm Order</button>
     </div>
   </div>
@@ -407,12 +362,10 @@
 
     let cafeName = cafeId.replace(/-/g, " ").toUpperCase();
     let ownerWa = "", chefWa = "", mapUrl = "";
-    let cafeUpiId = "", cafePayQr = "";
-    let geofenceEnabled = false, cafeLat = null, cafeLng = null;
     let allItems = [];
     let currentCat = "All";
     let cart = {};
-    let payMethod = "Pay at Counter";
+    const payMethod = "Pay at Counter";
     let currentLang = localStorage.getItem("tbLang") || "hg";
     let welcomeSpoken = false;
 
@@ -477,47 +430,72 @@
       rec.start();
     };
 
-    // 100+ Keyword Auto Dish Image Matcher
+    // Fixed Exact Dish Image Matcher
     function getAutoImage(name = "", cat = "") {
-      const n = name.toLowerCase();
+      const n = name.toLowerCase().trim();
       const map = [
+        // 1. MAGGI & NOODLES (Pasta se bilkul alag!)
+        [["maggi","maggie","yippee","ramen","noodle","chowmein","hakka","schezwan"], "https://images.unsplash.com/photo-1585032226651-759b368d7246?auto=format&fit=crop&w=300&q=75"],
+
+        // 2. PASTA (Ismein se 'maggi' hata diya hai)
+        [["pasta","macaroni","alfredo","arrabbiata","white sauce","red sauce","mix sauce","spaghetti"], "https://images.unsplash.com/photo-1621996346565-e3dbc646d9a9?auto=format&fit=crop&w=300&q=75"],
+
+        // 3. BIRYANI (galat spelling 'biriyani' bhi add kar di hai!)
+        [["biryani","biriyani","hyderabadi","pulao"], "https://images.unsplash.com/photo-1563379091339-03b21ab4a4f8?auto=format&fit=crop&w=300&q=75"],
+
+        // 4. DRINKS & SHAKES (Badam / Mango / Banana alag)
         [["cold coffee","iced coffee","frappe"], "https://images.unsplash.com/photo-1517701550927-30cf4ba1dba5?auto=format&fit=crop&w=300&q=75"],
         [["coffee","latte","cappuccino","espresso","mocha","americano"], "https://images.unsplash.com/photo-1509042239860-f550ce710b93?auto=format&fit=crop&w=300&q=75"],
         [["chai","tea","kulhad","masala tea","green tea"], "https://images.unsplash.com/photo-1571934811356-5cc061b6821f?auto=format&fit=crop&w=300&q=75"],
         [["mojito","mocktail","lemonade","nimbu","lime","soda","blue lagoon","mint"], "https://images.unsplash.com/photo-1513558161293-cdaf765ed2fd?auto=format&fit=crop&w=300&q=75"],
-        [["shake","oreo","kitkat","chocolate shake","strawberry shake","smoothie","milkshake","thick"], "https://images.unsplash.com/photo-1572490122747-3968b75cc699?auto=format&fit=crop&w=300&q=75"],
-        [["lassi","chaas","buttermilk","sweet lassi","mango lassi"], "https://images.unsplash.com/photo-1626200419199-391ae4be7a41?auto=format&fit=crop&w=300&q=75"],
-        [["juice","mango juice","orange juice","pineapple","watermelon"], "https://images.unsplash.com/photo-1600271886742-f049cd451bba?auto=format&fit=crop&w=300&q=75"],
+        [["badam shake","kesar badam","mango shake","banana shake","vanilla shake"], "https://images.unsplash.com/photo-1626200419199-391ae4be7a41?auto=format&fit=crop&w=300&q=75"],
+        [["oreo shake","kitkat shake","chocolate shake","strawberry shake","shake","smoothie","milkshake"], "https://images.unsplash.com/photo-1572490122747-3968b75cc699?auto=format&fit=crop&w=300&q=75"],
+        [["lassi","chaas","buttermilk"], "https://images.unsplash.com/photo-1626200419199-391ae4be7a41?auto=format&fit=crop&w=300&q=75"],
+        [["juice","orange juice","pineapple juice","watermelon juice"], "https://images.unsplash.com/photo-1600271886742-f049cd451bba?auto=format&fit=crop&w=300&q=75"],
         [["coke","pepsi","sprite","fanta","thums","dew","cola","cold drink","water","bisleri","mineral"], "https://images.unsplash.com/photo-1554866585-cd94860890b7?auto=format&fit=crop&w=300&q=75"],
-        [["gulab jamun","rasgulla","rasmalai","jalebi","barfi","laddu","halwa","kheer","sweet","mithai","rabri"], "https://images.unsplash.com/photo-1589119908995-c6838fa146f7?auto=format&fit=crop&w=300&q=75"],
-        [["brownie","choco lava","fudge"], "https://images.unsplash.com/photo-1606313564200-e75d5e30476c?auto=format&fit=crop&w=300&q=75"],
-        [["cake","pastry","truffle","red velvet","cheesecake"], "https://images.unsplash.com/photo-1578985545062-69928b1d9587?auto=format&fit=crop&w=300&q=75"],
-        [["ice cream","sundae","kulfi","falooda","scoop"], "https://images.unsplash.com/photo-1563805042-7684c019e1cb?auto=format&fit=crop&w=300&q=75"],
-        [["waffle","pancake","donut","doughnut","churros"], "https://images.unsplash.com/photo-1562376552-0d160a2f238d?auto=format&fit=crop&w=300&q=75"],
-        [["chicken biryani","mutton biryani","egg biryani","biryani","hyderabadi","pulao","jeera rice","fried rice","rice"], "https://images.unsplash.com/photo-1563379091339-03b21ab4a4f8?auto=format&fit=crop&w=300&q=75"],
-        [["chicken","butter chicken","kadhai chicken","tandoori","tikka","lollipop","wings","korma","curry"], "https://images.unsplash.com/photo-1603894584373-5ac82b2ae398?auto=format&fit=crop&w=300&q=75"],
+
+        // 5. SPECIFIC PANEER DISHES
+        [["chilli paneer","chilly paneer"], "https://images.unsplash.com/photo-1625220194771-7ebdea0b70b9?auto=format&fit=crop&w=300&q=75"],
+        [["paneer roll","paneer kathi"], "https://images.unsplash.com/photo-1626700051175-6818013e1d4f?auto=format&fit=crop&w=300&q=75"],
+        [["paneer pizza"], "https://images.unsplash.com/photo-1513104890138-7c749659a591?auto=format&fit=crop&w=300&q=75"],
+        [["paneer burger"], "https://images.unsplash.com/photo-1568901346375-23c9450c58cd?auto=format&fit=crop&w=300&q=75"],
+        [["paneer momo","paneer momos"], "https://images.unsplash.com/photo-1534422298391-e4f8c172dddb?auto=format&fit=crop&w=300&q=75"],
+        [["paneer tikka","paneer","shahi paneer","kadhai paneer","palak paneer","matar paneer","paneer butter"], "https://images.unsplash.com/photo-1567188040759-fb8a883dc6d8?auto=format&fit=crop&w=300&q=75"],
+
+        // 6. EGG & CHICKEN SPECIFIC
+        [["egg roll","anda roll"], "https://images.unsplash.com/photo-1626700051175-6818013e1d4f?auto=format&fit=crop&w=300&q=75"],
+        [["egg","omelette","anda","bhurji","boiled egg"], "https://images.unsplash.com/photo-1525351484163-7529414344d8?auto=format&fit=crop&w=300&q=75"],
+        [["chicken tikka","butter chicken","kadhai chicken","tandoori chicken","chicken lollipop","chicken wings","chicken korma","chicken fry","chicken","chiken"], "https://images.unsplash.com/photo-1603894584373-5ac82b2ae398?auto=format&fit=crop&w=300&q=75"],
         [["mutton","rogan josh","kebab","seekh","malai chaap","chaap"], "https://images.unsplash.com/photo-1544025162-d76694265947?auto=format&fit=crop&w=300&q=75"],
         [["fish","prawn","seafood"], "https://images.unsplash.com/photo-1519708227418-c8fd9a32b7a2?auto=format&fit=crop&w=300&q=75"],
-        [["egg","omelette","anda","bhurji","boiled egg"], "https://images.unsplash.com/photo-1525351484163-7529414344d8?auto=format&fit=crop&w=300&q=75"],
+
+        // 7. FAST FOOD & CHINESE
         [["pizza","margherita","farmhouse","pepperoni","cheese burst"], "https://images.unsplash.com/photo-1513104890138-7c749659a591?auto=format&fit=crop&w=300&q=75"],
         [["burger","aloo tikki","maharaja","zinger","crispy veg"], "https://images.unsplash.com/photo-1568901346375-23c9450c58cd?auto=format&fit=crop&w=300&q=75"],
         [["momo","momos","dumpling","dimsum","tandoori momo","kurkure momo"], "https://images.unsplash.com/photo-1534422298391-e4f8c172dddb?auto=format&fit=crop&w=300&q=75"],
         [["sandwich","club","grilled","toast","panini"], "https://images.unsplash.com/photo-1528735602780-2552fd46c7af?auto=format&fit=crop&w=300&q=75"],
         [["fries","french fries","peri peri","potato","wedges"], "https://images.unsplash.com/photo-1573080496219-bb080dd4f877?auto=format&fit=crop&w=300&q=75"],
         [["garlic bread","bruschetta","bun"], "https://images.unsplash.com/photo-1619535860434-ba1d8fa12536?auto=format&fit=crop&w=300&q=75"],
-        [["noodle","chowmein","hakka","schezwan"], "https://images.unsplash.com/photo-1585032226651-759b368d7246?auto=format&fit=crop&w=300&q=75"],
-        [["pasta","macaroni","alfredo","arrabbiata","maggi","white sauce","red sauce","spaghetti"], "https://images.unsplash.com/photo-1621996346565-e3dbc646d9a9?auto=format&fit=crop&w=300&q=75"],
-        [["roll","wrap","kathi","shawarma","frankie","spring roll"], "https://images.unsplash.com/photo-1626700051175-6818013e1d4f?auto=format&fit=crop&w=300&q=75"],
-        [["manchurian","chilli paneer","chilli potato","honey chilli","crispy corn"], "https://images.unsplash.com/photo-1625220194771-7ebdea0b70b9?auto=format&fit=crop&w=300&q=75"],
+        [["spring roll","roll","wrap","kathi","shawarma","frankie"], "https://images.unsplash.com/photo-1626700051175-6818013e1d4f?auto=format&fit=crop&w=300&q=75"],
+        [["manchurian","chilli potato","honey chilli","crispy corn"], "https://images.unsplash.com/photo-1625220194771-7ebdea0b70b9?auto=format&fit=crop&w=300&q=75"],
+
+        // 8. INDIAN & RICE
+        [["fried rice","jeera rice","rice"], "https://images.unsplash.com/photo-1563379091339-03b21ab4a4f8?auto=format&fit=crop&w=300&q=75"],
         [["samosa","kachori","pakora","chaat","tikki","golgappa","pani puri","dahi puri","bhel"], "https://images.unsplash.com/photo-1601050690597-df0568f70950?auto=format&fit=crop&w=300&q=75"],
         [["pav bhaji","vada pav","misal","dabeli"], "https://images.unsplash.com/photo-1606491956689-2ea866880c84?auto=format&fit=crop&w=300&q=75"],
-        [["paneer","shahi paneer","kadhai paneer","palak paneer","matar paneer","paneer butter","paneer tikka"], "https://images.unsplash.com/photo-1567188040759-fb8a883dc6d8?auto=format&fit=crop&w=300&q=75"],
         [["dal","dal makhani","dal tadka","rajma","chole","chana","kadhi","sabji","mix veg"], "https://images.unsplash.com/photo-1546833999-b9f581a1996d?auto=format&fit=crop&w=300&q=75"],
         [["naan","roti","paratha","kulcha","chapati","bhature","poori","lachha","garlic naan"], "https://images.unsplash.com/photo-1626074353765-517a681e40be?auto=format&fit=crop&w=300&q=75"],
         [["dosa","idli","uttapam","vada","sambar"], "https://images.unsplash.com/photo-1668236543090-82eba5ee5976?auto=format&fit=crop&w=300&q=75"],
         [["thali","combo","meal","platter"], "https://images.unsplash.com/photo-1585937421612-70a008356fbe?auto=format&fit=crop&w=300&q=75"],
         [["soup","manchow","tomato soup","hot and sour"], "https://images.unsplash.com/photo-1547592166-23ac45744acd?auto=format&fit=crop&w=300&q=75"],
-        [["salad","raita","sprouts"], "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=300&q=75"]
+        [["salad","raita","sprouts"], "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=300&q=75"],
+
+        // 9. SWEETS
+        [["gulab jamun","rasgulla","rasmalai","jalebi","barfi","laddu","halwa","kheer","sweet","mithai","rabri"], "https://images.unsplash.com/photo-1589119908995-c6838fa146f7?auto=format&fit=crop&w=300&q=75"],
+        [["brownie","choco lava","fudge"], "https://images.unsplash.com/photo-1606313564200-e75d5e30476c?auto=format&fit=crop&w=300&q=75"],
+        [["cake","pastry","truffle","red velvet","cheesecake"], "https://images.unsplash.com/photo-1578985545062-69928b1d9587?auto=format&fit=crop&w=300&q=75"],
+        [["ice cream","sundae","kulfi","falooda","scoop"], "https://images.unsplash.com/photo-1563805042-7684c019e1cb?auto=format&fit=crop&w=300&q=75"],
+        [["waffle","pancake","donut","doughnut","churros"], "https://images.unsplash.com/photo-1562376552-0d160a2f238d?auto=format&fit=crop&w=300&q=75"]
       ];
       for (const [keys, url] of map) {
         if (keys.some(k => n.includes(k))) return url;
@@ -537,14 +515,6 @@
       return "veg";
     }
 
-    function distanceMeters(lat1, lon1, lat2, lon2) {
-      const R = 6371000;
-      const dLat = (lat2 - lat1) * Math.PI / 180;
-      const dLon = (lon2 - lon1) * Math.PI / 180;
-      const a = Math.sin(dLat/2)**2 + Math.cos(lat1*Math.PI/180)*Math.cos(lat2*Math.PI/180)*Math.sin(dLon/2)**2;
-      return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-    }
-
     async function loadMenu() {
       const snap = await getDoc(doc(db, "menus", cafeId));
       if (snap.exists()) {
@@ -553,11 +523,6 @@
         ownerWa = String(d.ownerWhatsapp || d.whatsapp || "").replace(/\D/g, "");
         chefWa = String(d.chefWhatsapp || "").replace(/\D/g, "");
         mapUrl = d.googleMapUrl || "";
-        cafeUpiId = d.upiId || "";
-        cafePayQr = d.payQrUrl || "";
-        geofenceEnabled = d.geofenceEnabled === true;
-        cafeLat = d.cafeLat ?? null;
-        cafeLng = d.cafeLng ?? null;
         document.getElementById("cafeTitle").innerText = cafeName;
         if (d.logoUrl) document.getElementById("logoIcon").innerHTML = `<img src="${d.logoUrl}" alt="Logo" />`;
         else document.getElementById("logoIcon").innerText = cafeName.charAt(0).toUpperCase();
@@ -674,72 +639,12 @@
     window.openCheckout = function() {
       const arr = getCartArray();
       const total = getCartTotal();
-      document.getElementById("cartLines").innerHTML = arr.map(i => `• ${i.name} (${i.variant}) × ${i.qty} = ₹${i.price*i.qty}`).join("<br/>") + `<div style="margin-top:6px; font-weight:900; color:#f4d36a;">Total: ₹${total}</div>`;
-      document.getElementById("paidAmtSpan").innerText = total;
-      document.getElementById("paidConfirmChk").checked = false;
-      pickPay(payMethod);
+      document.getElementById("cartLines").innerHTML =
+        arr.map(i => `• ${i.name} (${i.variant}) × ${i.qty} = ₹${i.price*i.qty}`).join("<br/>") +
+        `<div style="margin-top:6px; font-weight:900; color:#f4d36a;">Total: ₹${total}</div>`;
       document.getElementById("checkoutModal").classList.add("show");
     };
     window.closeModal = function(id) { document.getElementById(id).classList.remove("show"); };
-
-    window.toggleConfirmBtn = function() {
-      const btn = document.getElementById("btnConfirmOrder");
-      if (payMethod === "Online Pay") {
-        btn.disabled = !document.getElementById("paidConfirmChk").checked;
-      } else {
-        btn.disabled = false;
-      }
-    };
-
-    window.pickPay = function(m) {
-      payMethod = m;
-      document.getElementById("optCounter").classList.toggle("active", m === "Pay at Counter");
-      document.getElementById("optOnline").classList.toggle("active", m === "Online Pay");
-
-      const box = document.getElementById("onlinePayBox");
-      const btn = document.getElementById("btnConfirmOrder");
-      const total = getCartTotal();
-
-      if (m === "Online Pay") {
-        box.style.display = "block";
-        document.getElementById("paidAmtSpan").innerText = total;
-
-        const qrImg = document.getElementById("showPayQr");
-        const upiLbl = document.getElementById("showUpiId");
-        const copyBtn = document.getElementById("copyUpiBtn");
-        const upiAppBtn = document.getElementById("upiAppPayBtn");
-
-        if (cafePayQr) { qrImg.src = cafePayQr; qrImg.style.display = "block"; }
-        else qrImg.style.display = "none";
-
-        if (cafeUpiId) {
-          upiLbl.innerText = `UPI ID: ${cafeUpiId}`;
-          copyBtn.style.display = "inline-block";
-          const upiUrl = `upi://pay?pa=${encodeURIComponent(cafeUpiId)}&pn=${encodeURIComponent(cafeName)}&am=${total}&cu=INR`;
-          upiAppBtn.href = upiUrl;
-          upiAppBtn.innerText = `📲 ₹${total} Pay karein (PhonePe / GPay / Paytm)`;
-          upiAppBtn.style.display = "block";
-        } else {
-          upiLbl.innerText = cafePayQr ? "" : "Owner ne abhi Online Payment add nahi kiya hai.";
-          copyBtn.style.display = "none";
-          upiAppBtn.style.display = "none";
-        }
-
-        btn.disabled = !document.getElementById("paidConfirmChk").checked;
-      } else {
-        box.style.display = "none";
-        btn.disabled = false;
-      }
-    };
-
-    window.copyUpiId = function() {
-      if (!cafeUpiId) return;
-      const btn = document.getElementById("copyUpiBtn");
-      navigator.clipboard.writeText(cafeUpiId).then(() => {
-        btn.innerText = "✅ UPI ID Copied!";
-        setTimeout(() => { btn.innerText = "📋 Copy UPI ID"; }, 1800);
-      }).catch(() => prompt("Copy UPI ID:", cafeUpiId));
-    };
 
     window.callWaiter = async function() {
       try {
@@ -761,49 +666,30 @@
         return;
       }
 
-      if (payMethod === "Online Pay" && !document.getElementById("paidConfirmChk").checked) {
-        alert("Pehle payment complete karein aur 'Maine payment kar diya hai' par tick lagayein.");
-        return;
-      }
-
-      if (geofenceEnabled && cafeLat !== null && cafeLng !== null) {
-        const ok = await new Promise((resolve) => {
-          navigator.geolocation.getCurrentPosition(
-            (p) => resolve(distanceMeters(p.coords.latitude, p.coords.longitude, cafeLat, cafeLng) <= 150),
-            () => resolve(false)
-          );
-        });
-        if (!ok) {
-          alert("📍 Order sirf cafe ke 150 meter ke andar se hi place ho sakta hai!");
-          return;
-        }
-      }
-
       const items = getCartArray();
       const total = items.reduce((s, i) => s + i.price * i.qty, 0);
       const d = new Date();
       const dateKey = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
-      const payLabel = payMethod === "Online Pay" ? "Online Pay (⚠️ Verify Payment)" : "Pay at Counter";
 
       const btn = document.getElementById("btnConfirmOrder");
       btn.disabled = true;
       try {
         await addDoc(collection(db, "orders"), {
           cafeId, table: tableNo, customerName, customerPhone,
-          items, total, paymentMethod: payLabel, status: "pending",
+          items, total, paymentMethod: payMethod, status: "pending",
           dateKey, createdAt: serverTimestamp()
         });
 
         const histKey = `tb_hist_${cafeId}`;
         const hist = JSON.parse(localStorage.getItem(histKey) || "[]");
-        hist.unshift({ date: new Date().toLocaleString(), table: tableNo, items, total, payMethod: payLabel });
+        hist.unshift({ date: new Date().toLocaleString(), table: tableNo, items, total, payMethod });
         localStorage.setItem(histKey, JSON.stringify(hist.slice(0, 20)));
 
         playPop();
         speak(`Shukriya ${customerName}! Table ${tableNo} ka order mil gaya hai.`);
 
         const lines = items.map(i => `• ${i.name} (${i.variant}) × ${i.qty} = ₹${i.price*i.qty}`).join("\n");
-        const waText = `🛎️ *TableBite Order - ${cafeName}*\nTable: #${tableNo}\nCustomer: ${customerName} (${customerPhone})\nPayment: ${payLabel}\n\n${lines}\n\n*Total: ₹${total}*`;
+        const waText = `🛎️ *TableBite Order - ${cafeName}*\nTable: #${tableNo}\nCustomer: ${customerName} (${customerPhone})\nPayment: ${payMethod}\n\n${lines}\n\n*Total: ₹${total}*`;
 
         const ownBtn = document.getElementById("waOwnerBtn");
         if (ownerWa.length >= 10) {
@@ -823,14 +709,13 @@
         if (mapUrl) { mpBtn.href = mapUrl; mpBtn.style.display = "block"; }
         else mpBtn.style.display = "none";
 
-        document.getElementById("successMsg").innerText = `Order ₹${total} (${payLabel}) received for Table #${tableNo}! WhatsApp khul raha hai...`;
+        document.getElementById("successMsg").innerText = `Order ₹${total} (${payMethod}) received for Table #${tableNo}! WhatsApp khul raha hai...`;
         closeModal("checkoutModal");
         document.getElementById("successModal").classList.add("show");
         cart = {};
         updateCartBar();
         renderMenu();
 
-        // Direct phone ka WhatsApp app open karein (Owner number par)
         if (ownerWa.length >= 10) {
           const autoWaNum = ownerWa.length === 10 ? `91${ownerWa}` : ownerWa;
           const autoWaUrl = `https://wa.me/${autoWaNum}?text=${encodeURIComponent(waText)}`;
