@@ -186,7 +186,7 @@
     .close-x { background: transparent; border: none; color: #aaa; font-size: 20px; cursor: pointer; }
     .field { margin-bottom: 10px; }
     label { display: block; font-size: 11.5px; font-weight: 700; color: #c9c4ba; margin-bottom: 4px; }
-    .modal input {
+    .modal input[type="text"], .modal input[type="tel"] {
       width: 100%; padding: 11px 12px; border-radius: 10px;
       background: rgba(255,255,255,0.07); border: 1.5px solid rgba(255,255,255,0.14);
       color: #fff; font-size: 14px; outline: none;
@@ -198,11 +198,25 @@
       text-align: center; cursor: pointer;
     }
     .pay-opt.active { border-color: #e23744; background: rgba(226,55,68,0.2); color: #fff; }
+    .upi-app-btn {
+      display: none; width: 100%; text-align: center; text-decoration: none;
+      background: linear-gradient(135deg, #6739b7, #8e24aa); color: #fff;
+      padding: 12px; border-radius: 10px; font-size: 13.5px; font-weight: 800;
+      margin-bottom: 10px; box-shadow: 0 4px 12px rgba(103,57,183,0.45);
+    }
+    .pay-confirm-label {
+      display: flex; align-items: center; gap: 8px;
+      background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.16);
+      padding: 10px; border-radius: 10px; margin-top: 10px; cursor: pointer;
+      font-size: 12.5px; font-weight: 700; color: #69f0ae; text-align: left;
+    }
+    .pay-confirm-label input { width: 18px; height: 18px; accent-color: #2e7d32; flex-shrink: 0; }
     .btn-primary {
       width: 100%; border: none; padding: 13px; border-radius: 12px;
       background: linear-gradient(135deg, #e23744, #ff585d);
       color: #fff; font-size: 14.5px; font-weight: 900; cursor: pointer; margin-top: 6px;
     }
+    .btn-primary:disabled { opacity: 0.45; cursor: not-allowed; }
     .wa-btn {
       display: block; text-align: center; text-decoration: none;
       background: #25d366; color: #fff; padding: 11px; border-radius: 10px;
@@ -312,18 +326,30 @@
         <div class="pay-opt" id="optOnline" onclick="pickPay('Online Pay')">💳 Online Pay (QR/UPI)</div>
       </div>
 
-      <!-- Safe Online Payment Box (No Scam Alert: QR + Copy UPI ID) -->
+      <!-- Updated Online Payment Box (Direct UPI App + QR + Copy + Confirmation Tick) -->
       <div id="onlinePayBox" style="display:none; background:#1e1e2b; border:1px solid rgba(255,255,255,0.16); border-radius:12px; padding:14px; margin-bottom:12px; text-align:center;">
         <img id="showPayQr" src="" alt="Payment QR" style="display:none; width:160px; height:160px; object-fit:contain; background:#fff; padding:6px; border-radius:10px; margin:0 auto 10px;" />
         <div id="showUpiId" style="font-size:13.5px; color:#f4d36a; font-weight:800; margin-bottom:8px; word-break:break-all;"></div>
+
+        <!-- Direct UPI App Open Button -->
+        <a id="upiAppPayBtn" href="#" class="upi-app-btn">
+          📲 PhonePe / GPay / Paytm se Pay karein
+        </a>
+
         <button type="button" id="copyUpiBtn" onclick="copyUpiId()" style="display:none; background:#2e7d32; color:#fff; border:none; padding:9px 16px; border-radius:8px; font-size:12.5px; font-weight:800; cursor:pointer; margin-bottom:8px;">
           📋 Copy UPI ID
         </button>
+
         <div style="font-size:11.5px; color:#bbb; line-height:1.45; text-align:left; background:rgba(255,255,255,0.05); padding:8px 10px; border-radius:8px; margin-top:4px;">
-          1. QR scan karein ya <b>UPI ID copy</b> karein.<br/>
-          2. Apne <b>PhonePe / GPay / Paytm</b> app se pay karein.<br/>
-          3. Pay karne ke baad neeche <b>Confirm Order</b> dabayein.
+          1. Upar wale purple button se seedha <b>UPI App</b> kholein, ya QR scan / UPI ID copy karein.<br/>
+          2. Payment poora hone ke baad neeche <b>tick lagayein</b>.<br/>
+          3. Phir <b>Confirm Order</b> dabayein.
         </div>
+
+        <label class="pay-confirm-label" for="paidConfirmChk">
+          <input type="checkbox" id="paidConfirmChk" onchange="toggleConfirmBtn()" />
+          <span>Maine ₹<span id="paidAmtSpan">0</span> ka online payment kar diya hai</span>
+        </label>
       </div>
 
       <button type="button" class="btn-primary" id="btnConfirmOrder" onclick="placeOrder()">Confirm Order</button>
@@ -628,6 +654,10 @@
       });
     }
 
+    function getCartTotal() {
+      return getCartArray().reduce((s, i) => s + i.price * i.qty, 0);
+    }
+
     function updateCartBar() {
       const arr = getCartArray();
       const qty = arr.reduce((s, i) => s + i.qty, 0);
@@ -643,10 +673,23 @@
 
     window.openCheckout = function() {
       const arr = getCartArray();
-      document.getElementById("cartLines").innerHTML = arr.map(i => `• ${i.name} (${i.variant}) × ${i.qty} = ₹${i.price*i.qty}`).join("<br/>");
+      const total = getCartTotal();
+      document.getElementById("cartLines").innerHTML = arr.map(i => `• ${i.name} (${i.variant}) × ${i.qty} = ₹${i.price*i.qty}`).join("<br/>") + `<div style="margin-top:6px; font-weight:900; color:#f4d36a;">Total: ₹${total}</div>`;
+      document.getElementById("paidAmtSpan").innerText = total;
+      document.getElementById("paidConfirmChk").checked = false;
+      pickPay(payMethod);
       document.getElementById("checkoutModal").classList.add("show");
     };
     window.closeModal = function(id) { document.getElementById(id).classList.remove("show"); };
+
+    window.toggleConfirmBtn = function() {
+      const btn = document.getElementById("btnConfirmOrder");
+      if (payMethod === "Online Pay") {
+        btn.disabled = !document.getElementById("paidConfirmChk").checked;
+      } else {
+        btn.disabled = false;
+      }
+    };
 
     window.pickPay = function(m) {
       payMethod = m;
@@ -654,11 +697,17 @@
       document.getElementById("optOnline").classList.toggle("active", m === "Online Pay");
 
       const box = document.getElementById("onlinePayBox");
+      const btn = document.getElementById("btnConfirmOrder");
+      const total = getCartTotal();
+
       if (m === "Online Pay") {
         box.style.display = "block";
+        document.getElementById("paidAmtSpan").innerText = total;
+
         const qrImg = document.getElementById("showPayQr");
         const upiLbl = document.getElementById("showUpiId");
         const copyBtn = document.getElementById("copyUpiBtn");
+        const upiAppBtn = document.getElementById("upiAppPayBtn");
 
         if (cafePayQr) { qrImg.src = cafePayQr; qrImg.style.display = "block"; }
         else qrImg.style.display = "none";
@@ -666,12 +715,20 @@
         if (cafeUpiId) {
           upiLbl.innerText = `UPI ID: ${cafeUpiId}`;
           copyBtn.style.display = "inline-block";
+          const upiUrl = `upi://pay?pa=${encodeURIComponent(cafeUpiId)}&pn=${encodeURIComponent(cafeName)}&am=${total}&cu=INR`;
+          upiAppBtn.href = upiUrl;
+          upiAppBtn.innerText = `📲 ₹${total} Pay karein (PhonePe / GPay / Paytm)`;
+          upiAppBtn.style.display = "block";
         } else {
           upiLbl.innerText = cafePayQr ? "" : "Owner ne abhi Online Payment add nahi kiya hai.";
           copyBtn.style.display = "none";
+          upiAppBtn.style.display = "none";
         }
+
+        btn.disabled = !document.getElementById("paidConfirmChk").checked;
       } else {
         box.style.display = "none";
+        btn.disabled = false;
       }
     };
 
@@ -704,6 +761,11 @@
         return;
       }
 
+      if (payMethod === "Online Pay" && !document.getElementById("paidConfirmChk").checked) {
+        alert("Pehle payment complete karein aur 'Maine payment kar diya hai' par tick lagayein.");
+        return;
+      }
+
       if (geofenceEnabled && cafeLat !== null && cafeLng !== null) {
         const ok = await new Promise((resolve) => {
           navigator.geolocation.getCurrentPosition(
@@ -721,26 +783,27 @@
       const total = items.reduce((s, i) => s + i.price * i.qty, 0);
       const d = new Date();
       const dateKey = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+      const payLabel = payMethod === "Online Pay" ? "Online Pay (⚠️ Verify Payment)" : "Pay at Counter";
 
       const btn = document.getElementById("btnConfirmOrder");
       btn.disabled = true;
       try {
         await addDoc(collection(db, "orders"), {
           cafeId, table: tableNo, customerName, customerPhone,
-          items, total, paymentMethod: payMethod, status: "pending",
+          items, total, paymentMethod: payLabel, status: "pending",
           dateKey, createdAt: serverTimestamp()
         });
 
         const histKey = `tb_hist_${cafeId}`;
         const hist = JSON.parse(localStorage.getItem(histKey) || "[]");
-        hist.unshift({ date: new Date().toLocaleString(), table: tableNo, items, total, payMethod });
+        hist.unshift({ date: new Date().toLocaleString(), table: tableNo, items, total, payMethod: payLabel });
         localStorage.setItem(histKey, JSON.stringify(hist.slice(0, 20)));
 
         playPop();
         speak(`Shukriya ${customerName}! Table ${tableNo} ka order mil gaya hai.`);
 
         const lines = items.map(i => `• ${i.name} (${i.variant}) × ${i.qty} = ₹${i.price*i.qty}`).join("\n");
-        const waText = `🛎️ *TableBite Order - ${cafeName}*\nTable: #${tableNo}\nCustomer: ${customerName} (${customerPhone})\nPayment: ${payMethod}\n\n${lines}\n\n*Total: ₹${total}*`;
+        const waText = `🛎️ *TableBite Order - ${cafeName}*\nTable: #${tableNo}\nCustomer: ${customerName} (${customerPhone})\nPayment: ${payLabel}\n\n${lines}\n\n*Total: ₹${total}*`;
 
         const ownBtn = document.getElementById("waOwnerBtn");
         if (ownerWa.length >= 10) {
@@ -760,7 +823,7 @@
         if (mapUrl) { mpBtn.href = mapUrl; mpBtn.style.display = "block"; }
         else mpBtn.style.display = "none";
 
-        document.getElementById("successMsg").innerText = `Order ₹${total} (${payMethod}) received for Table #${tableNo}! WhatsApp khul raha hai...`;
+        document.getElementById("successMsg").innerText = `Order ₹${total} (${payLabel}) received for Table #${tableNo}! WhatsApp khul raha hai...`;
         closeModal("checkoutModal");
         document.getElementById("successModal").classList.add("show");
         cart = {};
