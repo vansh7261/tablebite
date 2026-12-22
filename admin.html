@@ -432,7 +432,7 @@
       </div>
     </div>
 
-    <!-- 2.5 Smart Auto Menu Card Scanner (Strict Dish & Price Filter) -->
+    <!-- 2.5 Smart Auto Menu Card Scanner (Strict Dish & Price Filter + Column Split) -->
     <div class="card collapsed" id="cardScanner">
       <button type="button" class="card-header" onclick="toggleSec('cardScanner')">
         <h2 id="secScanner">📸 Menu Card Scanner (Photo se Auto Load)</h2>
@@ -440,7 +440,7 @@
       </button>
       <div class="card-body">
         <p style="font-size:12px; color:#bbb; margin-bottom:10px;">
-          Menu card ki seedhi, saaf photo upload karein. Scanner sirf <strong>Dish Name aur Price</strong> hi filter karke neeche dikhayega — categories, headings aur extra text apne aap hat jayenge.
+          Menu card ki seedhi, saaf photo upload karein (ek section/column crop karein toh best result milega). Scanner sirf <strong>Dish Name aur Price</strong> hi filter karega.
         </p>
         <div class="file-box">
           <input type="file" id="scanFile" accept="image/*" />
@@ -845,7 +845,7 @@
       return "Veg";
     }
 
-    // Specific dish names FIRST, general "chicken" LAST so every item doesn't get Butter Chicken image
+    // Specific dish names FIRST, general "chicken" LAST so every item doesn't get the same image
     function getAutoDishImage(dishName) {
       const n = (dishName || "").toLowerCase();
       if (n.includes("tandoori")) return "https://images.unsplash.com/photo-1599487488170-d11ec9c172f0?auto=format&fit=crop&w=400&q=75";
@@ -870,7 +870,7 @@
       return "";
     }
 
-    // Strict filter: keeps ONLY real Dish Name + Price lines
+    // Multi-column splitter + Rupee OCR bug fix + strict Dish/Price filter
     function parseCleanMenuLines(rawText) {
       const ignoreWords = [
         "menu", "starter", "starters", "main course", "veg", "non veg", "non-veg",
@@ -882,11 +882,15 @@
         "timing", "open", "close", "free delivery", "home delivery", "takeaway", "fssai"
       ];
 
+      // Split mixed multi-column lines separated by +, «, », |
+      const splitText = rawText.replace(/[+«»|]/g, "\n");
       const out = [];
-      rawText.split("\n").forEach(rawLine => {
+
+      splitText.split("\n").forEach(rawLine => {
         let line = rawLine
+          .replace(/^\s*[:;.,\-•*]+\s*/, "")
           .replace(/^\s*\d{1,2}\s*[.)\-:]\s*/, "")
-          .replace(/[₹|_=~*•©®^`#]+/g, " ")
+          .replace(/[₹_=~*•©®^`#]+/g, " ")
           .replace(/\.{2,}/g, " ")
           .replace(/\b(rs|inr)\.?\s*/gi, "")
           .replace(/\/-/g, "")
@@ -895,31 +899,33 @@
 
         if (line.length < 5) return;
 
-        // Must end with 1 or 2 prices (2 to 4 digits each)
-        const m = line.match(/^(.*?)\s+(\d{2,4})(?:\s*[\/|,\-\s]+\s*(\d{2,4}))?\s*$/);
+        const m = line.match(/^(.*?)\s+(\d{2,4})(?:\s*[\/,\-\s]+\s*(\d{2,4}))?\s*$/);
         if (!m) return;
 
         let name = m[1]
           .replace(/[-–—:/.,()]+$/g, "")
-          .replace(/\s+\d{2,4}$/, "") // remove trailing stray OCR number from dish name
+          .replace(/\s+\d{2,4}$/, "")
           .trim();
 
-        // Dish name must have at least 3 English letters
         if (name.length < 3 || !/[a-zA-Z]{3,}/.test(name)) return;
-
         const lower = name.toLowerCase();
         if (ignoreWords.some(w => lower === w || lower === w + "s")) return;
 
-        const p1 = Number(m[2]);
-        const p2 = m[3] ? Number(m[3]) : 0;
+        // Fix OCR misreading ₹ as leading '2' or '1' (e.g., 2150 -> 150, 1150 -> 150)
+        const fixRupeeBug = (num) => {
+          if (num >= 2000 && num < 3000) return num - 2000;
+          if (num >= 1000 && num < 2000) return num - 1000;
+          return num;
+        };
 
-        if (p1 < 10 || p1 > 3000) return;
-        if (p2 && (p2 < 10 || p2 > 5000)) return;
+        const p1 = fixRupeeBug(Number(m[2]));
+        const p2 = m[3] ? fixRupeeBug(Number(m[3])) : 0;
+
+        if (p1 < 10 || p1 > 999) return;
+        if (p2 && (p2 < 10 || p2 > 999)) return;
 
         if (p2) {
-          const half = Math.min(p1, p2);
-          const full = Math.max(p1, p2);
-          out.push(`${name} ${half}/${full}`);
+          out.push(`${name} ${Math.min(p1, p2)}/${Math.max(p1, p2)}`);
         } else {
           out.push(`${name} ${p1}`);
         }
